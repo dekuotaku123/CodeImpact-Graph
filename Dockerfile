@@ -19,4 +19,4 @@ COPY --from=web /web/dist ./frontend/dist
 USER app
 ENV PORT=10000 PYTHONUNBUFFERED=1
 EXPOSE 10000
-CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["python", "-u", "api.py"]

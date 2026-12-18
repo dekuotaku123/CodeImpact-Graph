@@ -1,3 +1,6 @@
+import os as _os, sys as _sys
+print(f"[boot] CodeImpact starting (python {_sys.version.split()[0]}, PORT={_os.environ.get('PORT')!r})", flush=True)
+
 import asyncio
 import logging
 import os
@@ -305,4 +308,6 @@ if DIST.is_dir():
 
 
 if __name__ == "__main__":
-    uvicorn.run("api:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8000")), reload=False)
+    port = int(os.environ.get("PORT") or "8000")
+    print(f"[boot] binding 0.0.0.0:{port}", flush=True)
+    uvicorn.run(app, host="0.0.0.0", port=port, proxy_headers=True, forwarded_allow_ips="*")
