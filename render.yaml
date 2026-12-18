@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: codeimpact
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    autoDeploy: true
+    envVars:
+      - key: ADMIN_PASSWORD      # you type this in the Render dashboard (12+ chars)
+        sync: false
+      - key: AGENT_TOKEN         # same value your PC agent uses (32+ chars)
+        sync: false
+      - key: SECRET_KEY          # signs admin sessions
+        generateValue: true
+      - key: ALLOWED_ORIGINS     # frontend is same-origin, so no CORS needed
+        value: ""
