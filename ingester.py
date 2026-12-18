@@ -2,8 +2,19 @@ import os
 import tempfile
 import logging
 from pathlib import Path
-from typing import List, Generator
-from git import Repo, exc
+import shutil
+import subprocess
+from typing import List
+
+# Hard limits so a hostile or huge repo can't exhaust the server.
+CLONE_TIMEOUT_S = 90
+MAX_CHECKOUT_MB = 300
+MAX_PY_FILES = 1500
+MAX_PY_FILE_BYTES = 512 * 1024
+
+
+class IngestError(Exception):
+    pass
 
 # Configure basic logging for visibility
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -22,15 +33,34 @@ class RepositoryIngester:
         self.ignore_prefixes = (".",)
 
     def clone(self) -> bool:
-        """Clones the repository into the temporary directory."""
+        """Shallow-clones the repository with a timeout. Raises IngestError on failure."""
         logging.info(f"Cloning {self.repo_url} into {self.repo_path}...")
+        env = {
+            **os.environ,
+            "GIT_TERMINAL_PROMPT": "0",     # never hang asking for credentials
+            "GIT_LFS_SKIP_SMUDGE": "1",     # don't download LFS blobs
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+        cmd = [
+            "git",
+            "-c", "protocol.file.allow=never",
+            "-c", "core.symlinks=false",      # symlinks become plain files: no escaping the repo
+            "clone", "--depth", "1", "--single-branch", "--no-tags", "--quiet",
+            "--", self.repo_url, str(self.repo_path),
+        ]
         try:
-            Repo.clone_from(self.repo_url, self.repo_path, depth=1) # Shallow clone for speed
-            logging.info("Clone successful.")
-            return True
-        except exc.GitCommandError as e:
-            logging.error(f"Failed to clone repository: {e}")
-            return False
+            subprocess.run(cmd, env=env, check=True, timeout=CLONE_TIMEOUT_S,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except subprocess.TimeoutExpired:
+            raise IngestError("Cloning took too long. The repository may be too large.")
+        except subprocess.CalledProcessError:
+            raise IngestError("Could not clone the repository. Is it public and spelled correctly?")
+
+        size_mb = sum(f.stat().st_size for f in self.repo_path.rglob("*") if f.is_file() and not f.is_symlink()) / 1e6
+        if size_mb > MAX_CHECKOUT_MB:
+            raise IngestError(f"Repository is too large ({size_mb:.0f} MB, limit {MAX_CHECKOUT_MB} MB).")
+        logging.info("Clone successful.")
+        return True
 
     def get_python_files(self) -> List[Path]:
         """Walks the repo and yields paths to valid Python files."""
@@ -47,14 +77,27 @@ class RepositoryIngester:
                 if file.endswith(".py") and not file.startswith(self.ignore_prefixes):
                     # Exclude test files specifically
                     if "test" not in file.lower():
-                        valid_files.append(Path(root) / file)
+                        path = Path(root) / file
+                        # Never follow links out of the checkout; skip huge generated files.
+                        if path.is_symlink() or not path.resolve().is_relative_to(self.repo_path.resolve()):
+                            continue
+                        if path.stat().st_size > MAX_PY_FILE_BYTES:
+                            continue
+                        valid_files.append(path)
+                        if len(valid_files) >= MAX_PY_FILES:
+                            logging.warning("Python file limit reached; truncating analysis.")
+                            return valid_files
                         
         return valid_files
 
     def cleanup(self):
         """Cleans up the temporary directory."""
         logging.info("Cleaning up temporary directory...")
-        self.temp_dir.cleanup()
+        shutil.rmtree(self.repo_path, ignore_errors=True)
+        try:
+            self.temp_dir.cleanup()
+        except Exception:
+            pass
 
 # ==========================================
 # Day 1 Execution & Testing

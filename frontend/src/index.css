@@ -1,6 +1,29 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+:root {
+  --bg: #0b0e13;
+  --panel: #10141a;
+  --line: #1e252e;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
 body {
-  background-color: #0f172a; /* Tailwind slate-900 */
+  margin: 0;
+  background-color: var(--bg);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+.graph-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a323d transparent;
 }
