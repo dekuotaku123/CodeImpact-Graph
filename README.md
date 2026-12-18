@@ -74,8 +74,7 @@ Rendering large codebases causes standard DOM elements to lag severely.
 
 **Frontend:**
 * React 18 / Vite
-* React Flow (Node rendering)
-* Dagre (Directed graph routing)
+* react-force-graph (2D canvas + 3D WebGL graph)
 * Tailwind CSS v4
 * React-Markdown
 
@@ -96,3 +95,35 @@ Rendering large codebases causes standard DOM elements to lag severely.
 Open a terminal and pull the lightweight code model:
 ```bash
 ollama run qwen3:4b
+```
+
+### 2. Run the backend and frontend
+```bash
+python -m venv venv && venv\Scripts\pip install -r requirements.txt -r agent-requirements.txt
+venv\Scripts\python api.py                 # API on :8000
+cd frontend && npm install && npm run dev    # UI on :5173 (proxies /api to :8000)
+```
+Set `ADMIN_PASSWORD` (12+ chars) and `AGENT_TOKEN` (32+ chars) to use the admin panel and AI locally,
+then start the agent with `python agent.py --server ws://127.0.0.1:8000`.
+
+---
+
+## ☁️ Hosting (Render + your own GPU)
+
+```
+visitor ──► Render (website + AST graph API) ◄── outbound WebSocket ── agent.py on your PC ──► Ollama
+```
+
+* **Render** hosts the website and does cloning/parsing. It never calls into your PC.
+* **`agent.py`** runs on your PC, dials *out* to Render, and only runs `ollama chat` with clamped settings.
+* **Admin panel** (`/#/admin`): one switch decides whether any AI request is forwarded to your PC. It starts **off** on every deploy/restart.
+
+**Guardrails:** public `https://github.com/owner/repo` URLs only (no SSRF / option injection), 90 s clone timeout,
+300 MB checkout cap, symlinks disabled, 1,500 Python files max, per-visitor hourly limits, global daily AI cap,
+max 4 queued AI jobs, 1,500-char questions, code context looked up server-side, admin login throttled (5 / 15 min),
+agent token required for the WebSocket, model allow-list and 4K context clamp enforced again on your PC.
+
+**Deploy:** Render → *New → Blueprint* → pick this repo (uses `render.yaml`). Set `ADMIN_PASSWORD` and `AGENT_TOKEN`.
+Then on your PC put the same values plus `SERVER_URL=wss://<your-app>.onrender.com` in `.secrets.env` and run
+`./start-agent.ps1`. Open `/#/admin` and flip the switch.
+

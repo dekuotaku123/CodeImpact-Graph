@@ -3,3 +3,5 @@ venv/
 env/
 .env
 *.pyc
+.secrets.env
+node_modules/

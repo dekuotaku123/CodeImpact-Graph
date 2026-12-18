@@ -1,53 +1,55 @@
-import React from 'react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { NODE_STYLES } from './graphModel';
 
-export default function CodeViewer({ selectedNode }) {
-  // 1. No node clicked yet
-  if (!selectedNode) {
-    return (
-      <div className="flex-1 text-slate-500 text-sm border border-dashed border-slate-600 rounded flex items-center justify-center p-4 text-center min-h-[200px]">
-        Click a node in the graph to view its source code.
-      </div>
-    );
-  }
+// Bottom drawer in the graph area showing the selected node's source.
+export default function CodeViewer({ node, onClose, onAudit, auditLoading, aiOnline }) {
+  if (!node) return null;
+  const { data = {} } = node;
+  const style = NODE_STYLES[node.kind];
+  const hasSource = Boolean(data.source);
 
-  const { data, id } = selectedNode;
-
-  // 2. Node clicked, but it's an external library or built-in (no local source code)
-  if (!data || !data.source) {
-    return (
-      <div className="flex flex-col gap-3 h-full max-h-[500px]">
-        <div className="text-xs text-slate-400 bg-slate-900 p-3 rounded border border-slate-700 shadow-inner">
-          <p><span className="font-semibold text-slate-300">ID:</span> {id}</p>
-          <p><span className="font-semibold text-slate-300">Type:</span> External Dependency / Built-in</p>
-        </div>
-        <div className="flex-1 text-slate-500 text-sm border border-dashed border-slate-600 rounded flex items-center justify-center p-4 text-center min-h-[200px]">
-          Source code unavailable. This is an external import or unparsed node.
-        </div>
-      </div>
-    );
-  }
-
-  // 3. Valid local node with source code
   return (
-    <div className="flex flex-col gap-3 h-full max-h-[500px]">
-      <div className="text-xs text-slate-400 bg-slate-900 p-3 rounded border border-slate-700 shadow-inner">
-        <p><span className="font-semibold text-slate-300">File:</span> {data.file}</p>
-        <p><span className="font-semibold text-slate-300">Lines:</span> {data.line_start} - {data.line_end}</p>
-        <p><span className="font-semibold text-slate-300">Type:</span> {data.type}</p>
+    <div className="absolute left-4 right-4 bottom-10 max-h-[45%] flex flex-col bg-[var(--panel)]/95 backdrop-blur border border-[var(--line)] rounded-lg shadow-2xl z-10">
+      <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[var(--line)] text-[12px]">
+        <span className="w-2.5 h-2.5 rounded-full" style={{ background: style.color }} />
+        <span className="text-gray-100 font-semibold">{node.qual || node.name}</span>
+        <span className="text-gray-500 truncate">
+          {node.path}
+          {data.line_start ? `:${data.line_start}-${data.line_end}` : ''}
+        </span>
+        <span className="text-gray-600">· {style.label}</span>
+        <div className="ml-auto flex items-center gap-2">
+          {hasSource && (
+            <button
+              onClick={onAudit}
+              disabled={auditLoading || !aiOnline}
+              title={aiOnline ? '' : 'AI is offline right now'}
+              className="px-3 py-1 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-400 text-gray-950 font-semibold rounded cursor-pointer"
+            >
+              {auditLoading ? 'Auditing…' : 'Run Risk Audit'}
+            </button>
+          )}
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-200 px-1 cursor-pointer">✕</button>
+        </div>
       </div>
-      
-      <div className="flex-1 overflow-auto rounded border border-slate-700 shadow-inner text-sm">
-        <SyntaxHighlighter 
-          language="python" 
-          style={vscDarkPlus}
-          customStyle={{ margin: 0, padding: '1rem', background: '#0f172a', minHeight: '100%' }}
-          showLineNumbers={true}
-          startingLineNumber={data.line_start || 1}
-        >
-          {data.source}
-        </SyntaxHighlighter>
+      <div className="overflow-auto text-[12px] min-h-0">
+        {hasSource ? (
+          <SyntaxHighlighter
+            language="python"
+            style={vscDarkPlus}
+            customStyle={{ margin: 0, padding: '0.75rem 1rem', background: 'transparent', fontSize: '12px' }}
+            codeTagProps={{ style: { fontFamily: 'inherit' } }}
+            showLineNumbers
+            startingLineNumber={data.line_start || 1}
+          >
+            {data.source}
+          </SyntaxHighlighter>
+        ) : (
+          <p className="p-4 text-gray-500">
+            No source available. This is an external import, built-in, or unparsed call target.
+          </p>
+        )}
       </div>
     </div>
   );
