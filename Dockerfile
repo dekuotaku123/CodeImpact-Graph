@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY api.py guards.py relay.py ingester.py ast_parser.py import_resolver.py call_mapper.py graph_engine.py llm_auditor.py ./
+COPY api.py guards.py relay.py ingester.py ast_parser.py import_resolver.py call_mapper.py graph_engine.py llm_auditor.py retrieval.py ./
 COPY --from=web /web/dist ./frontend/dist
 USER app
 ENV PORT=10000 PYTHONUNBUFFERED=1

@@ -4,7 +4,7 @@ import { NODE_STYLES } from './graphModel';
 
 const idOf = (x) => (typeof x === 'object' ? x.id : x);
 
-export default function ForceGraph({ model, selectedId, onSelect, searchQuery, showUnresolved, showCalls }) {
+export default function ForceGraph({ model, selectedId, onSelect, searchQuery, highlightIds, showUnresolved, showCalls }) {
   const wrapRef = useRef(null);
   const fgRef = useRef(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -53,7 +53,9 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   }, [focusId, data]);
 
   const q = searchQuery.trim().toLowerCase();
-  const matches = (n) => q && n.name.toLowerCase().includes(q);
+  const hl = highlightIds && highlightIds.size ? highlightIds : null;
+  // Retrieved sources (chat / audit / review) glow like search hits.
+  const matches = (n) => (q && n.name.toLowerCase().includes(q)) || Boolean(hl?.has(n.id));
 
   useEffect(() => {
     const fg = fgRef.current;
@@ -76,7 +78,7 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   const drawNode = (node, ctx, scale) => {
     const style = NODE_STYLES[node.kind];
     const isHit = matches(node);
-    const dimmed = (neighbours && !neighbours.has(node.id)) || (q && !isHit);
+    const dimmed = (neighbours && !neighbours.has(node.id) && !isHit) || ((q || hl) && !isHit && !neighbours?.has(node.id));
     const r = style.radius;
 
     ctx.globalAlpha = dimmed ? 0.15 : 1;

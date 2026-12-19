@@ -30,8 +30,13 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
   const [rightTab, setRightTab] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
-  const [audit, setAudit] = useState({ report: '', error: '', target: '' });
+  const [audit, setAudit] = useState({ report: '', error: '', target: '', sources: [] });
   const [auditLoading, setAuditLoading] = useState(false);
+  const [review, setReview] = useState({ report: '', error: '', changed: [], sources: [] });
+  const [reviewLoading, setReviewLoading] = useState(false);
+  // Node ids retrieved for the latest answer; they glow in the graph.
+  const [highlightIds, setHighlightIds] = useState(() => new Set());
+  const highlight = (ids) => setHighlightIds(new Set(ids || []));
 
   const model = useMemo(
     () => buildModel(graphData.nodes, graphData.edges, repoName || 'repo'),
@@ -40,6 +45,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
   const tree = useMemo(() => (graphData.nodes.length ? buildTree(model) : null), [model, graphData]);
   const nodeById = useMemo(() => new Map(model.nodes.map((n) => [n.id, n])), [model]);
   const selectedNode = selectedId ? nodeById.get(selectedId) : null;
+  const focusNode = (id) => { if (nodeById.has(id)) setSelectedId(id); };
 
   const stats = useMemo(() => ({
     files: model.nodes.filter((n) => n.kind === 'file').length,
@@ -56,7 +62,9 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     setSelectedId(null);
     setSearchQuery('');
     setMessages([]);
-    setAudit({ report: '', error: '', target: '' });
+    setAudit({ report: '', error: '', target: '', sources: [] });
+    setReview({ report: '', error: '', changed: [], sources: [] });
+    setHighlightIds(new Set());
 
     try {
       const data = await apiFetch('/api/ingest', { method: 'POST', body: { repo_url: url } });
@@ -84,16 +92,17 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     setChatOpen(true);
     setRightTab('audit');
     setAuditLoading(true);
-    setAudit({ report: '', error: '', target: selectedNode.name });
+    setAudit({ report: '', error: '', target: selectedNode.name, sources: [] });
 
     try {
       const data = await apiFetch('/api/audit', {
         method: 'POST',
         body: { graph_id: graphId, target_node_id: selectedNode.id },
       });
-      setAudit({ report: data.audit_report, error: '', target: selectedNode.name });
+      setAudit({ report: data.audit_report, error: '', target: selectedNode.name, sources: data.sources || [] });
+      highlight((data.sources || []).map((s) => s.id));
     } catch (err) {
-      setAudit({ report: '', error: err.message, target: selectedNode.name });
+      setAudit({ report: '', error: err.message, target: selectedNode.name, sources: [] });
       onAiChanged();
     } finally {
       setAuditLoading(false);
@@ -110,12 +119,31 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
         method: 'POST',
         body: { query, graph_id: graphId, node_id: node?.id || null },
       });
-      setMessages((m) => [...m, { role: 'assistant', content: data.reply }]);
+      setMessages((m) => [...m, { role: 'assistant', content: data.reply, sources: data.sources || [] }]);
+      highlight((data.sources || []).map((s) => s.id));
     } catch (err) {
       setMessages((m) => [...m, { role: 'assistant', content: `⚠️ ${err.message}`, error: true }]);
       onAiChanged();
     } finally {
       setChatLoading(false);
+    }
+  };
+
+  const handleReview = async (diff) => {
+    if (!graphId) return;
+    setChatOpen(true);
+    setRightTab('review');
+    setReviewLoading(true);
+    setReview({ report: '', error: '', changed: [], sources: [] });
+    try {
+      const data = await apiFetch('/api/review', { method: 'POST', body: { graph_id: graphId, diff } });
+      setReview({ report: data.review, error: '', changed: data.changed || [], sources: data.sources || [], truncated: data.truncated });
+      highlight([...(data.changed || []), ...(data.sources || [])].map((s) => s.id));
+    } catch (err) {
+      setReview({ report: '', error: err.message, changed: [], sources: [] });
+      onAiChanged();
+    } finally {
+      setReviewLoading(false);
     }
   };
 
@@ -223,6 +251,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                       selectedId={selectedId}
                       onSelect={setSelectedId}
                       searchQuery={searchQuery}
+                      highlightIds={highlightIds}
                       showUnresolved={showUnresolved}
                       showCalls={showCalls}
                       autoRotate={autoRotate}
@@ -234,6 +263,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                     selectedId={selectedId}
                     onSelect={setSelectedId}
                     searchQuery={searchQuery}
+                    highlightIds={highlightIds}
                     showUnresolved={showUnresolved}
                     showCalls={showCalls}
                   />
@@ -260,6 +290,13 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                     ))}
                   </div>
                 </div>
+                {highlightIds.size > 0 && (
+                  <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border border-teal-400/40 bg-[var(--panel)] text-[11px] text-teal-200 shadow-lg">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-300 animate-pulse" />
+                    {highlightIds.size} retrieved node{highlightIds.size === 1 ? '' : 's'} highlighted
+                    <button onClick={() => highlight([])} className="ml-1 text-gray-400 hover:text-gray-100 cursor-pointer">clear ✕</button>
+                  </div>
+                )}
                 {viewMode === '3d' && (
                   <p className="absolute top-3 left-4 z-10 text-[11px] text-gray-600 pointer-events-none">
                     Drag to rotate · right-drag to pan · scroll to zoom · click a node to fly to it
@@ -327,6 +364,13 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
             audit={audit}
             auditLoading={auditLoading}
             onDownloadAudit={downloadAudit}
+            review={review}
+            reviewLoading={reviewLoading}
+            onReview={handleReview}
+            knownIds={nodeById}
+            onFocusNode={focusNode}
+            onHighlight={highlight}
+            hasGraph={Boolean(graphId)}
             tab={rightTab}
             setTab={setRightTab}
             onClose={() => setChatOpen(false)}

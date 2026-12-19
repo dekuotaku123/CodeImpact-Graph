@@ -11,7 +11,7 @@ const hexToRgba = (hex, a) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-export default function ForceGraph3DView({ model, selectedId, onSelect, searchQuery, showUnresolved, showCalls, autoRotate }) {
+export default function ForceGraph3DView({ model, selectedId, onSelect, searchQuery, highlightIds, showUnresolved, showCalls, autoRotate }) {
   const wrapRef = useRef(null);
   const fgRef = useRef(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -51,10 +51,15 @@ export default function ForceGraph3DView({ model, selectedId, onSelect, searchQu
   }, [focusId, data]);
 
   const q = searchQuery.trim().toLowerCase();
-  const isHit = useCallback((n) => Boolean(q) && n.name.toLowerCase().includes(q), [q]);
+  // Retrieved sources (chat / audit / review) glow like search hits.
+  const hl = highlightIds && highlightIds.size ? highlightIds : null;
+  const isHit = useCallback(
+    (n) => (Boolean(q) && n.name.toLowerCase().includes(q)) || Boolean(hl?.has(n.id)),
+    [q, hl],
+  );
   const isDimmed = useCallback(
-    (n) => (neighbours && !neighbours.has(n.id)) || (q && !isHit(n)),
-    [neighbours, q, isHit],
+    (n) => (neighbours && !neighbours.has(n.id) && !hl?.has(n.id)) || ((q || hl) && !isHit(n) && !neighbours?.has(n.id)),
+    [neighbours, q, hl, isHit],
   );
 
   // Labels are built once per dataset; visibility is updated in place below
