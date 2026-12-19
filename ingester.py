@@ -16,6 +16,13 @@ MAX_PY_FILE_BYTES = 512 * 1024
 class IngestError(Exception):
     pass
 
+
+def is_test_file(filename: str) -> bool:
+    """pytest/unittest naming only, so files like latest.py or contest.py are kept."""
+    name = filename.lower()
+    return (name.startswith("test_") or name.endswith("_test.py")
+            or name in {"test.py", "tests.py", "conftest.py"})
+
 # Configure basic logging for visibility
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
@@ -76,7 +83,7 @@ class RepositoryIngester:
             for file in files:
                 if file.endswith(".py") and not file.startswith(self.ignore_prefixes):
                     # Exclude test files specifically
-                    if "test" not in file.lower():
+                    if not is_test_file(file):
                         path = Path(root) / file
                         # Never follow links out of the checkout; skip huge generated files.
                         if path.is_symlink() or not path.resolve().is_relative_to(self.repo_path.resolve()):

@@ -54,7 +54,7 @@ export function buildModel(rawNodes, rawEdges, repoName = 'repo') {
     // Methods hang off their class when the class is parsed, else off the file.
     let parent = fileId;
     if (kind === 'method' && qual.includes('.')) {
-      const classId = `${filePath}::${qual.split('.')[0]}`;
+      const classId = `${filePath}::${qual.slice(0, qual.lastIndexOf('.'))}`;
       if (rawIds.has(classId)) parent = classId;
     }
 

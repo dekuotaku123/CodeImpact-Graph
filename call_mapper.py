@@ -1,24 +1,45 @@
 import ast
 import logging
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional, Union
+from typing import Dict, List, Optional, Tuple, Union
+
 
 class CallVisitor(ast.NodeVisitor):
     def __init__(self, file_path: str, local_imports: Dict[str, Path], repo_root: Path):
         self.file_path = file_path
         self.local_imports = local_imports
         self.repo_root = repo_root
-        
+
+        # Enclosing scopes as (kind, name); must match ast_parser.DefinitionVisitor
+        # so caller ids line up with definition ids.
+        self.scope: List[Tuple[str, str]] = []
         self.current_caller: Optional[str] = None
+        # Qualname of the nearest enclosing class (e.g. "Outer.Inner"), for `self.` calls.
         self.current_class: Optional[str] = None
-        
+
         # List of edges: (caller_id, callee_id)
         self.edges: List[Tuple[str, str]] = []
+        # class_id -> ids of its base classes, used to resolve inherited methods
+        self.bases: Dict[str, List[str]] = {}
+
+    def _qualname(self, name: str) -> str:
+        return ".".join([n for _, n in self.scope] + [name])
 
     def visit_ClassDef(self, node: ast.ClassDef):
+        qualname = self._qualname(node.name)
+        base_ids = []
+        for base in node.bases:
+            base_name = self._get_call_name(base)
+            if base_name and base_name != "object":
+                base_ids.append(self._resolve_callee_id(base_name))
+        if base_ids:
+            self.bases[f"{self.file_path}::{qualname}"] = base_ids
+
         prev_class = self.current_class
-        self.current_class = node.name
+        self.current_class = qualname
+        self.scope.append(("class", node.name))
         self.generic_visit(node)
+        self.scope.pop()
         self.current_class = prev_class
 
     def visit_FunctionDef(self, node: ast.FunctionDef):
@@ -29,11 +50,10 @@ class CallVisitor(ast.NodeVisitor):
 
     def _handle_function(self, node: Union[ast.FunctionDef, ast.AsyncFunctionDef]):
         prev_caller = self.current_caller
-        
-        qualname = f"{self.current_class}.{node.name}" if self.current_class else node.name
-        self.current_caller = f"{self.file_path}::{qualname}"
-        
+        self.current_caller = f"{self.file_path}::{self._qualname(node.name)}"
+        self.scope.append(("function", node.name))
         self.generic_visit(node)
+        self.scope.pop()
         self.current_caller = prev_caller
 
     def visit_Call(self, node: ast.Call):
@@ -46,7 +66,7 @@ class CallVisitor(ast.NodeVisitor):
             callee_id = self._resolve_callee_id(callee_name)
             if callee_id:
                 self.edges.append((self.current_caller, callee_id))
-                
+
         self.generic_visit(node)
 
     def _get_call_name(self, node: ast.AST) -> Optional[str]:
@@ -56,44 +76,50 @@ class CallVisitor(ast.NodeVisitor):
         elif isinstance(node, ast.Attribute):
             value_name = self._get_call_name(node.value)
             if value_name:
-                # Day 13 Fix: Translate `self.` to the actual Class name
+                # Translate `self.` to the actual Class name
                 if value_name == "self" and self.current_class:
                     return f"{self.current_class}.{node.attr}"
                 return f"{value_name}.{node.attr}"
             return node.attr
         return None
 
-    def _resolve_callee_id(self, callee_name: str) -> Optional[str]:
-        """Attempts to map a called function name to a specific file using local imports."""
-        parts = callee_name.split(".")
-        base_name = parts[0]
+    def _resolve_callee_id(self, callee_name: str) -> str:
+        """Maps a called name to a definition id, using the file's local imports.
 
-        if base_name in self.local_imports:
-            target_file = self.local_imports[base_name]
-            rel_target = target_file.relative_to(self.repo_root).as_posix()
-            
-            if len(parts) > 1:
-                entity = ".".join(parts[1:])
+        The longest imported prefix wins, so `import pkg.mod` followed by
+        `pkg.mod.func()` resolves to `pkg/mod.py::func`.
+        """
+        parts = callee_name.split(".")
+        for i in range(len(parts), 0, -1):
+            alias = ".".join(parts[:i])
+            if alias in self.local_imports:
+                rel_target = self.local_imports[alias].relative_to(self.repo_root).as_posix()
+                entity = ".".join(parts[i:]) or parts[-1]
                 return f"{rel_target}::{entity}"
-            else:
-                return f"{rel_target}::{base_name}"
-        
+
         return f"{self.file_path}::{callee_name}"
 
-def map_file_calls(file_path: Path, local_imports: Dict[str, Path], repo_root: Path) -> List[Tuple[str, str]]:
-    """Reads a Python file and returns a list of (caller_id, callee_id) dependency edges."""
+
+def analyze_file(file_path: Path, local_imports: Dict[str, Path], repo_root: Path
+                 ) -> Tuple[List[Tuple[str, str]], Dict[str, List[str]]]:
+    """Returns (call edges, class bases) for one Python file."""
     try:
         source_code = file_path.read_text(encoding="utf-8")
         tree = ast.parse(source_code, filename=str(file_path))
         rel_path = file_path.relative_to(repo_root).as_posix()
-        
+
         visitor = CallVisitor(rel_path, local_imports, repo_root)
         visitor.visit(tree)
-        
-        return visitor.edges
+
+        return visitor.edges, visitor.bases
     except Exception as e:
         logging.warning(f"Failed to map calls in {file_path}: {e}")
-        return []
+        return [], {}
+
+
+def map_file_calls(file_path: Path, local_imports: Dict[str, Path], repo_root: Path) -> List[Tuple[str, str]]:
+    """Reads a Python file and returns a list of (caller_id, callee_id) dependency edges."""
+    return analyze_file(file_path, local_imports, repo_root)[0]
 
 # ==========================================
 # Day 4 Execution & Testing

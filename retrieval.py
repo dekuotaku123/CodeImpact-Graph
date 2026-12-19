@@ -204,6 +204,20 @@ def changed_ranges(diff: str) -> dict[str, list[tuple[int, int]]]:
     return ranges
 
 
+def _match_file(by_file: dict, path: str) -> list:
+    """Diff path vs. repo path when one is a sub-path of the other; [] if ambiguous."""
+    longer = [f for f in by_file if f.endswith("/" + path)]   # diff path is shorter
+    if len(longer) == 1:
+        return by_file[longer[0]]
+    if longer:
+        return []
+    shorter = [f for f in by_file if path.endswith("/" + f)]  # diff has an extra prefix
+    if not shorter:
+        return []
+    best = max(shorter, key=len)
+    return by_file[best] if sum(len(f) == len(best) for f in shorter) == 1 else []
+
+
 def nodes_for_diff(graph, diff: str) -> list[str]:
     """Innermost definitions overlapping each changed hunk (methods win over their class)."""
     ranges = changed_ranges(diff)
@@ -215,8 +229,7 @@ def nodes_for_diff(graph, diff: str) -> list[str]:
             by_file.setdefault(d["file"], []).append((nid, d))
     hits: list[str] = []
     for path, spans in ranges.items():
-        candidates = by_file.get(path) or next(
-            (v for f, v in by_file.items() if f.endswith("/" + path) or path.endswith("/" + f)), [])
+        candidates = by_file.get(path) or _match_file(by_file, path)
         for start, end in spans:
             overlapping = [(nid, d) for nid, d in candidates
                            if d.get("line_start", 0) <= end and d.get("line_end", 0) >= start]

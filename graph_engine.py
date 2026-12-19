@@ -1,6 +1,7 @@
 import networkx as nx
 import logging
-from typing import Dict, List, Tuple, Any
+from collections import deque
+from typing import Any, Dict, List, Optional, Tuple
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -10,22 +11,50 @@ class DependencyGraph:
         # Directed graph: Caller -> Callee (A calls B)
         self.graph = nx.DiGraph()
 
-    def build_graph(self, definitions: Dict[str, Any], edges: List[Tuple[str, str]]):
-        """Populates the graph with AST definitions and call edges."""
+    def build_graph(self, definitions: Dict[str, Any], edges: List[Tuple[str, str]],
+                    bases: Optional[Dict[str, List[str]]] = None):
+        """Populates the graph with AST definitions and call edges.
+
+        ``bases`` maps class ids to their base class ids; it lets a call such as
+        ``self.save()`` in ``Child`` reach ``Base.save`` when Child doesn't define it.
+        """
+        bases = bases or {}
         # Add nodes with their AST metadata
         for node_id, data in definitions.items():
             self.graph.add_node(node_id, **data)
-            
+
         # Add edges (caller -> callee)
         for caller, callee in edges:
+            if callee not in definitions:
+                callee = self._resolve_inherited(callee, definitions, bases)
             # Ensure nodes exist (some callees might be external libraries or unparsed)
             if not self.graph.has_node(caller):
                 self.graph.add_node(caller, type="unknown", name=caller.split("::")[-1])
             if not self.graph.has_node(callee):
                 self.graph.add_node(callee, type="unknown", name=callee.split("::")[-1])
-                
+
             self.graph.add_edge(caller, callee)
-            
+
+    @staticmethod
+    def _resolve_inherited(callee: str, definitions: Dict[str, Any], bases: Dict[str, List[str]]) -> str:
+        """`file::Cls.attr` -> the first `Base.attr` found walking Cls's bases (breadth-first)."""
+        file_path, sep, qual = callee.partition("::")
+        if not sep or "." not in qual:
+            return callee
+        cls_qual, attr = qual.rsplit(".", 1)
+        queue = deque(bases.get(f"{file_path}::{cls_qual}", []))
+        seen = set()
+        while queue:
+            base_id = queue.popleft()
+            if base_id in seen:
+                continue
+            seen.add(base_id)
+            candidate = f"{base_id}.{attr}"
+            if candidate in definitions:
+                return candidate
+            queue.extend(bases.get(base_id, []))
+        return callee
+
     def get_blast_radius(self, target_node_id: str, max_depth: int = 3) -> Dict[str, Any]:
         """
         Calculates the reverse blast radius (who is impacted by a change to target).
@@ -36,11 +65,11 @@ class DependencyGraph:
 
         impacted_nodes = set()
         # Queue stores tuples of (node_id, current_depth)
-        queue = [(target_node_id, 0)]
+        queue = deque([(target_node_id, 0)])
         visited = {target_node_id}
         
         while queue:
-            current_node, depth = queue.pop(0)
+            current_node, depth = queue.popleft()
             
             if depth > 0:
                 impacted_nodes.add(current_node)

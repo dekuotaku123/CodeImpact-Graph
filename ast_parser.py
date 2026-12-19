@@ -1,34 +1,38 @@
 import ast
 import logging
 from pathlib import Path
-from typing import Dict, Any, Union
+from typing import Any, Dict, List, Tuple, Union
 
 class DefinitionVisitor(ast.NodeVisitor):
     def __init__(self, file_path: str, source_code: str):
         self.file_path = file_path
         self.source_code = source_code
         self.definitions: Dict[str, Any] = {}
-        # Keep track of the current class to identify methods vs standalone functions
-        self.current_class = None
+        # Enclosing scopes as (kind, name), so nested definitions get unique
+        # qualnames ("outer.inner", "Outer.Inner.method") instead of colliding.
+        self.scope: List[Tuple[str, str]] = []
 
-    def visit_ClassDef(self, node: ast.ClassDef):
-        node_id = f"{self.file_path}::{node.name}"
-        self.definitions[node_id] = {
-            "type": "class",
+    def _qualname(self, name: str) -> str:
+        return ".".join([n for _, n in self.scope] + [name])
+
+    def _record(self, node, node_type: str):
+        qualname = self._qualname(node.name)
+        self.definitions[f"{self.file_path}::{qualname}"] = {
+            "type": node_type,
             "name": node.name,
-            "qualname": node.name,
+            "qualname": qualname,
             "file": self.file_path,
             "line_start": node.lineno,
             "line_end": node.end_lineno,
             # ast.get_source_segment extracts the exact text without manual line math
             "source": ast.get_source_segment(self.source_code, node)
         }
-        
-        # Track context before visiting children (methods)
-        prev_class = self.current_class
-        self.current_class = node.name
+
+    def visit_ClassDef(self, node: ast.ClassDef):
+        self._record(node, "class")
+        self.scope.append(("class", node.name))
         self.generic_visit(node)
-        self.current_class = prev_class
+        self.scope.pop()
 
     def visit_FunctionDef(self, node: ast.FunctionDef):
         self._handle_function(node)
@@ -37,21 +41,12 @@ class DefinitionVisitor(ast.NodeVisitor):
         self._handle_function(node)
 
     def _handle_function(self, node: Union[ast.FunctionDef, ast.AsyncFunctionDef]):
-        node_type = "method" if self.current_class else "function"
-        qualname = f"{self.current_class}.{node.name}" if self.current_class else node.name
-        node_id = f"{self.file_path}::{qualname}"
-        
-        self.definitions[node_id] = {
-            "type": node_type,
-            "name": node.name,
-            "qualname": qualname,
-            "file": self.file_path,
-            "line_start": node.lineno,
-            "line_end": node.end_lineno,
-            "source": ast.get_source_segment(self.source_code, node)
-        }
-        # Visit children in case of nested functions
+        # Only a def directly inside a class body is a method.
+        is_method = bool(self.scope) and self.scope[-1][0] == "class"
+        self._record(node, "method" if is_method else "function")
+        self.scope.append(("function", node.name))
         self.generic_visit(node)
+        self.scope.pop()
 
 def parse_file_definitions(file_path: Path, repo_root: Path) -> Dict[str, Any]:
     """Reads a Python file and returns a dictionary of its definitions."""

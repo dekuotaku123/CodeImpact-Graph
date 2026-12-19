@@ -11,8 +11,14 @@ class ImportVisitor(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import):
         for alias in node.names:
-            local_name = alias.asname or alias.name
-            self.imports[local_name] = alias.name
+            if alias.asname:
+                self.imports[alias.asname] = alias.name
+            else:
+                # `import pkg.mod` is used as `pkg.mod.func()`: key it by the full
+                # dotted path, and also bind the top-level package name.
+                self.imports[alias.name] = alias.name
+                top = alias.name.split(".")[0]
+                self.imports.setdefault(top, top)
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom):
