@@ -1,6 +1,6 @@
 # 🕸️ CodeImpact-Graph: AI-Augmented Static Analysis
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-codeimpact--b71u.onrender.com-2dd4bf.svg)](https://codeimpact-b71u.onrender.com/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-codeimpact--b71u.onrender.com-a78bfa.svg)](https://codeimpact-b71u.onrender.com/)
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-Frontend-61DAFB.svg)](https://react.dev/)

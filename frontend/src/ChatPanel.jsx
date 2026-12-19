@@ -36,7 +36,7 @@ function Markdown({ text, knownIds, onFocusNode }) {
           const text = String(children ?? '');
           if (!className && knownIds?.has(text)) {
             return (
-              <button onClick={() => onFocusNode(text)} className="font-mono text-violet-300 underline decoration-dotted underline-offset-2 cursor-pointer hover:text-violet-200">
+              <button onClick={() => onFocusNode(text)} className="font-mono text-left break-all text-violet-300 underline decoration-dotted underline-offset-2 cursor-pointer hover:text-violet-200">
                 {text}
               </button>
             );

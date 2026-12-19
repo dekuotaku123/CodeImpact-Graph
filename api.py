@@ -55,12 +55,24 @@ app.add_middleware(
 )
 
 
+# Same-origin app: scripts and API calls only from us; fonts from Google Fonts.
+CSP = (
+    "default-src 'self'; script-src 'self'; connect-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; "
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = CSP
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 
@@ -210,12 +222,11 @@ async def generate_audit(body: AuditRequest, request: Request):
         return {"target": target, "sources": [],
                 "audit_report": "No internal dependencies impacted. Safe to refactor without breaking local API."}
 
+    _require_ai()
+    _rate(request, "audit", hub.limits["audit_per_hour"])
     # Graph-RAG: send the bodies of the nearest callers, not just their signatures.
     pack = retrieval.audit_context(engine.graph, blast_radius)
     prompt = RiskAuditor().build_prompt(blast_radius, pack.text())
-
-    _require_ai()
-    _rate(request, "audit", hub.limits["audit_per_hour"])
     try:
         report = await hub.run("audit", [{"role": "user", "content": prompt}],
                                {"temperature": 0.1}, ip_hash(client_ip(request)))
@@ -237,15 +248,15 @@ CHAT_SYSTEM = (
 @app.post("/api/chat")
 async def chat_with_repo(body: ChatRequest, request: Request):
     system_prompt, sources = CHAT_SYSTEM, []
-    # Context comes from our own graph and index, never from the client.
-    if body.graph_id:
-        engine, index = _get_graph(body.graph_id), _get_index(body.graph_id)
-        pack = retrieval.chat_context(engine.graph, index, body.query, body.node_id)
-        sources = pack.sources
-        system_prompt += "\n\nRETRIEVED CODE:\n" + pack.text()
-
+    engine = _get_graph(body.graph_id) if body.graph_id else None
+    # Cheap checks first, so retrieval never runs for requests that would be refused.
     _require_ai()
     _rate(request, "chat", hub.limits["chat_per_hour"])
+    # Context comes from our own graph and index, never from the client.
+    if engine is not None:
+        pack = retrieval.chat_context(engine.graph, _get_index(body.graph_id), body.query, body.node_id)
+        sources = pack.sources
+        system_prompt += "\n\nRETRIEVED CODE:\n" + pack.text()
     try:
         reply = await hub.run("chat", [{"role": "system", "content": system_prompt},
                                        {"role": "user", "content": body.query}],
@@ -275,6 +286,8 @@ MAX_REVIEW_DIFF_CHARS = 4500
 @app.post("/api/review")
 async def review_diff(body: ReviewRequest, request: Request):
     engine, index = _get_graph(body.graph_id), _get_index(body.graph_id)
+    _require_ai()
+    _rate(request, "audit", hub.limits["audit_per_hour"])
     diff = body.diff.replace("\r\n", "\n")
     changed = retrieval.nodes_for_diff(engine.graph, diff)
     pack = retrieval.review_context(engine.graph, index, diff, changed)
@@ -285,8 +298,6 @@ async def review_diff(body: ReviewRequest, request: Request):
     user = (f"DIFF:\n```diff\n{shown}\n```\n\nCHANGED DEFINITIONS:\n{changed_list}\n\n"
             f"RETRIEVED CODE:\n{pack.text()}")
 
-    _require_ai()
-    _rate(request, "audit", hub.limits["audit_per_hour"])
     try:
         report = await hub.run("review", [{"role": "system", "content": REVIEW_SYSTEM},
                                          {"role": "user", "content": user}],
