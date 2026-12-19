@@ -4,7 +4,7 @@ import { NODE_STYLES } from './graphModel';
 
 const idOf = (x) => (typeof x === 'object' ? x.id : x);
 
-export default function ForceGraph({ model, selectedId, onSelect, searchQuery, showUnresolved, showCalls }) {
+export default function ForceGraph({ model, selectedId, onSelect, searchQuery, highlightIds, showUnresolved, showCalls }) {
   const wrapRef = useRef(null);
   const fgRef = useRef(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -53,7 +53,9 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   }, [focusId, data]);
 
   const q = searchQuery.trim().toLowerCase();
-  const matches = (n) => q && n.name.toLowerCase().includes(q);
+  const hl = highlightIds && highlightIds.size ? highlightIds : null;
+  // Retrieved sources (chat / audit / review) glow like search hits.
+  const matches = (n) => (q && n.name.toLowerCase().includes(q)) || Boolean(hl?.has(n.id));
 
   useEffect(() => {
     const fg = fgRef.current;
@@ -68,7 +70,8 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   // Pan to the first search hit.
   useEffect(() => {
     if (!q || !fgRef.current) return;
-    const hit = data.nodes.find(matches);
+    // Search hits only: retrieved highlights must not steal the pan.
+    const hit = data.nodes.find((n) => n.name.toLowerCase().includes(q));
     if (hit && hit.x != null) fgRef.current.centerAt(hit.x, hit.y, 600);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
@@ -76,14 +79,14 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   const drawNode = (node, ctx, scale) => {
     const style = NODE_STYLES[node.kind];
     const isHit = matches(node);
-    const dimmed = (neighbours && !neighbours.has(node.id)) || (q && !isHit);
+    const dimmed = (neighbours && !neighbours.has(node.id) && !isHit) || ((q || hl) && !isHit && !neighbours?.has(node.id));
     const r = style.radius;
 
     ctx.globalAlpha = dimmed ? 0.15 : 1;
     if (node.id === selectedId || isHit) {
       ctx.beginPath();
       ctx.arc(node.x, node.y, r + 3, 0, 2 * Math.PI);
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.25)';
+      ctx.fillStyle = 'rgba(196, 181, 253, 0.32)';
       ctx.fill();
     }
     ctx.beginPath();
@@ -108,7 +111,7 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, s
   const linkColor = (l) => {
     const s = idOf(l.source), t = idOf(l.target);
     const active = focusId && (s === focusId || t === focusId);
-    if (l.type === 'calls') return active ? 'rgba(45,212,191,0.9)' : 'rgba(45,212,191,0.18)';
+    if (l.type === 'calls') return active ? 'rgba(205,184,255,0.9)' : 'rgba(167,139,250,0.2)';
     return active ? 'rgba(229,231,235,0.6)' : 'rgba(148,163,184,0.14)';
   };
 

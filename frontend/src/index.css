@@ -2,9 +2,10 @@
 @plugin "@tailwindcss/typography";
 
 :root {
-  --bg: #0b0e13;
-  --panel: #10141a;
-  --line: #1e252e;
+  --bg: #07060c;
+  --panel: #0d0b14;
+  --line: #221c33;
+  --lav: #cdb8ff;
 }
 
 html, body, #root {
@@ -25,5 +26,31 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a323d transparent;
+  scrollbar-color: #2e2645 transparent;
+}
+
+/* App frame: lavender border around a rounded black shell (matches the landing page) */
+.ci-frame {
+  height: 100vh;
+  padding: 10px;
+  background: linear-gradient(160deg, #d9ccff 0%, #b9a6f5 55%, #a48ff0 100%);
+  box-sizing: border-box;
+}
+.ci-shell {
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 30px 80px -30px rgba(40, 20, 90, 0.6);
+}
+.app-header {
+  position: relative;
+  background:
+    radial-gradient(ellipse 60% 220% at 50% -80%, rgba(139, 92, 246, 0.35), transparent 70%),
+    var(--panel);
+}
+.font-display { font-family: "Space Grotesk", system-ui, sans-serif; }
+@media (max-width: 640px) {
+  .ci-frame { padding: 0; }
+  .ci-shell { border-radius: 0; }
 }
