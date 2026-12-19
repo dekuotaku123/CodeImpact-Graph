@@ -70,7 +70,8 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, h
   // Pan to the first search hit.
   useEffect(() => {
     if (!q || !fgRef.current) return;
-    const hit = data.nodes.find(matches);
+    // Search hits only: retrieved highlights must not steal the pan.
+    const hit = data.nodes.find((n) => n.name.toLowerCase().includes(q));
     if (hit && hit.x != null) fgRef.current.centerAt(hit.x, hit.y, 600);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);

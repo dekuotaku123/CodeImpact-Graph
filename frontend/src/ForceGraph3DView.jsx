@@ -122,7 +122,8 @@ export default function ForceGraph3DView({ model, selectedId, onSelect, searchQu
 
   useEffect(() => {
     if (!q) return;
-    const hit = data.nodes.find(isHit);
+    // Search hits only: retrieved highlights must not steal the camera.
+    const hit = data.nodes.find((n) => n.name.toLowerCase().includes(q));
     if (hit) flyTo(hit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);

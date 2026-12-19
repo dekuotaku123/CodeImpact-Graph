@@ -53,7 +53,11 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     calls: model.links.filter((l) => l.type === 'calls').length,
   }), [model]);
 
+  // Bumped on every (re-)analysis so replies for a previous repo are dropped.
+  const genRef = useRef(0);
+
   const handleIngest = async (url = repoUrl) => {
+    const gen = ++genRef.current;
     setLoading(true);
     setRepoName(repoNameFromUrl(url));
     setStatus('Cloning & parsing AST…');
@@ -68,13 +72,14 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
 
     try {
       const data = await apiFetch('/api/ingest', { method: 'POST', body: { repo_url: url } });
+      if (gen !== genRef.current) return;
       setGraphId(data.graph_id);
       setGraphData({ nodes: data.nodes, edges: data.edges });
       setStatus(`${data.nodes.length} nodes · ${data.edges.length} edges`);
     } catch (err) {
-      setStatus(`Error: ${err.message}`);
+      if (gen === genRef.current) setStatus(`Error: ${err.message}`);
     } finally {
-      setLoading(false);
+      if (gen === genRef.current) setLoading(false);
     }
   };
 
@@ -93,15 +98,18 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     setRightTab('audit');
     setAuditLoading(true);
     setAudit({ report: '', error: '', target: selectedNode.name, sources: [] });
+    const gen = genRef.current;
 
     try {
       const data = await apiFetch('/api/audit', {
         method: 'POST',
         body: { graph_id: graphId, target_node_id: selectedNode.id },
       });
+      if (gen !== genRef.current) return;
       setAudit({ report: data.audit_report, error: '', target: selectedNode.name, sources: data.sources || [] });
       highlight((data.sources || []).map((s) => s.id));
     } catch (err) {
+      if (gen !== genRef.current) return;
       setAudit({ report: '', error: err.message, target: selectedNode.name, sources: [] });
       onAiChanged();
     } finally {
@@ -113,15 +121,18 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     const node = selectedNode?.data?.source ? selectedNode : null;
     setMessages((m) => [...m, { role: 'user', content: query, node: node?.name }]);
     setChatLoading(true);
+    const gen = genRef.current;
 
     try {
       const data = await apiFetch('/api/chat', {
         method: 'POST',
         body: { query, graph_id: graphId, node_id: node?.id || null },
       });
+      if (gen !== genRef.current) return;
       setMessages((m) => [...m, { role: 'assistant', content: data.reply, sources: data.sources || [] }]);
       highlight((data.sources || []).map((s) => s.id));
     } catch (err) {
+      if (gen !== genRef.current) return;
       setMessages((m) => [...m, { role: 'assistant', content: `⚠️ ${err.message}`, error: true }]);
       onAiChanged();
     } finally {
@@ -135,11 +146,14 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
     setRightTab('review');
     setReviewLoading(true);
     setReview({ report: '', error: '', changed: [], sources: [] });
+    const gen = genRef.current;
     try {
       const data = await apiFetch('/api/review', { method: 'POST', body: { graph_id: graphId, diff } });
+      if (gen !== genRef.current) return;
       setReview({ report: data.review, error: '', changed: data.changed || [], sources: data.sources || [], truncated: data.truncated });
       highlight([...(data.changed || []), ...(data.sources || [])].map((s) => s.id));
     } catch (err) {
+      if (gen !== genRef.current) return;
       setReview({ report: '', error: err.message, changed: [], sources: [] });
       onAiChanged();
     } finally {
@@ -232,10 +246,10 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                 {' / '}
                 <span className="text-gray-400">{repoName || '—'}</span>
               </p>
-              <h1 className="mt-1 text-xl font-bold text-gray-100 tracking-tight">Repository Architecture</h1>
+              <h1 className="mt-1 text-xl font-bold text-gray-100 tracking-tight whitespace-nowrap">Repository Architecture</h1>
             </div>
             {graphData.nodes.length > 0 && (
-              <div className="ml-auto flex gap-4 text-[11px] text-gray-500">
+              <div className="ml-auto flex flex-wrap justify-end gap-x-4 gap-y-1 whitespace-nowrap text-[11px] text-gray-500">
                 <span><span className="text-gray-200">{stats.files}</span> files</span>
                 <span><span className="text-gray-200">{stats.defs}</span> definitions</span>
                 <span><span className="text-gray-200">{stats.calls}</span> call edges</span>
@@ -299,7 +313,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                   </div>
                 )}
                 {viewMode === '3d' && (
-                  <p className="absolute top-3 left-4 z-10 text-[11px] text-gray-600 pointer-events-none">
+                  <p className="absolute top-3 left-4 right-[290px] z-10 truncate text-[11px] text-gray-600 pointer-events-none">
                     Drag to rotate · right-drag to pan · scroll to zoom · click a node to fly to it
                   </p>
                 )}
