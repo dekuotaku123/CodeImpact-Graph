@@ -34,9 +34,17 @@ FILES = {
 
 
         class Admin(User):
+            def save(self):
+                return super().save()
+
             def promote(self):
                 self.save()
                 return self.register()
+
+
+        class Owner(Admin):
+            def audit(self):
+                return self.validate()
         """,
     "pkg/util.py": """
         def helper():
@@ -99,8 +107,8 @@ def test_nested_class_methods_and_self_calls(graph):
 
 def test_self_call_resolves_to_inherited_method(graph):
     assert graph.has_edge("pkg/models.py::User.register", "pkg/base.py::Model.save")
-    # two levels of inheritance: Admin -> User -> Model
-    assert graph.has_edge("pkg/models.py::Admin.promote", "pkg/base.py::Model.save")
+    # Admin overrides save(), so its own self.save() stays on Admin
+    assert graph.has_edge("pkg/models.py::Admin.promote", "pkg/models.py::Admin.save")
     assert graph.has_edge("pkg/models.py::Admin.promote", "pkg/models.py::User.register")
     assert not graph.has_node("pkg/models.py::User.save")
 
@@ -145,3 +153,17 @@ def test_diff_path_ambiguity_is_not_guessed(graph):
                source="def helper(): pass", qualname="helper")
     diff2 = "--- a/util.py\n+++ b/util.py\n@@ -1,1 +1,1 @@\n-x\n+y\n"
     assert retrieval.nodes_for_diff(g, diff2) == []
+
+
+def test_super_call_resolves_to_base_not_self(graph):
+    # super().save() in Admin skips Admin and User, landing on Model.save
+    assert graph.has_edge("pkg/models.py::Admin.save", "pkg/base.py::Model.save")
+    assert not graph.has_edge("pkg/models.py::Admin.save", "pkg/models.py::Admin.save")
+    assert not any("<super>" in n for n in graph.nodes)
+
+
+def test_multi_level_inheritance(graph):
+    # Admin -> User -> Model: Admin.register is inherited from User, validate from Model
+    assert graph.has_edge("pkg/models.py::Admin.promote", "pkg/models.py::User.register")
+    # Owner -> Admin -> User -> Model: three levels up
+    assert graph.has_edge("pkg/models.py::Owner.audit", "pkg/base.py::Model.validate")

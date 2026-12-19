@@ -3,6 +3,10 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
+# Marks a `super().attr` call: "file::Cls.<super>.attr". The graph engine resolves
+# it against Cls's base classes once every file has been parsed.
+SUPER_MARKER = "<super>"
+
 
 class CallVisitor(ast.NodeVisitor):
     def __init__(self, file_path: str, local_imports: Dict[str, Path], repo_root: Path):
@@ -74,6 +78,9 @@ class CallVisitor(ast.NodeVisitor):
         if isinstance(node, ast.Name):
             return node.id
         elif isinstance(node, ast.Attribute):
+            if (isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
+                    and node.value.func.id == "super" and self.current_class):
+                return f"{self.current_class}.{SUPER_MARKER}.{node.attr}"
             value_name = self._get_call_name(node.value)
             if value_name:
                 # Translate `self.` to the actual Class name
@@ -89,6 +96,8 @@ class CallVisitor(ast.NodeVisitor):
         The longest imported prefix wins, so `import pkg.mod` followed by
         `pkg.mod.func()` resolves to `pkg/mod.py::func`.
         """
+        if f".{SUPER_MARKER}." in callee_name:
+            return f"{self.file_path}::{callee_name}"
         parts = callee_name.split(".")
         for i in range(len(parts), 0, -1):
             alias = ".".join(parts[:i])

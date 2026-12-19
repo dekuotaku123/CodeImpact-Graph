@@ -1,2 +1,2 @@
-websockets>=13
-ollama
+websockets==17.4
+ollama==0.6.5

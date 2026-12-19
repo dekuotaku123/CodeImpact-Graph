@@ -42,6 +42,13 @@ class DependencyGraph:
         if not sep or "." not in qual:
             return callee
         cls_qual, attr = qual.rsplit(".", 1)
+        is_super = cls_qual.endswith(".<super>")
+        if is_super:
+            # super().attr: start at the bases, never the class itself
+            cls_qual = cls_qual[: -len(".<super>")]
+            unresolved = f"{file_path}::{attr}"
+        else:
+            unresolved = callee
         queue = deque(bases.get(f"{file_path}::{cls_qual}", []))
         seen = set()
         while queue:
@@ -53,7 +60,7 @@ class DependencyGraph:
             if candidate in definitions:
                 return candidate
             queue.extend(bases.get(base_id, []))
-        return callee
+        return unresolved
 
     def get_blast_radius(self, target_node_id: str, max_depth: int = 3) -> Dict[str, Any]:
         """
