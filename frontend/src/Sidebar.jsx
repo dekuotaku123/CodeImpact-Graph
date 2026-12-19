@@ -18,13 +18,13 @@ function TreeNode({ node, depth, selectedId, onSelect, showUnresolved }) {
           if (isCode) onSelect(node.id);
         }}
         className={`group w-full flex items-center gap-2 py-1.5 pr-2 text-left text-[12.5px] rounded transition-colors cursor-pointer ${
-          isSelected ? 'bg-teal-400/10 text-teal-300' : 'text-gray-300 hover:bg-white/5'
+          isSelected ? 'bg-violet-400/10 text-violet-300' : 'text-gray-300 hover:bg-white/5'
         }`}
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         <span
           className="w-4 text-center text-[11px] font-bold shrink-0"
-          style={{ color: node.kind === 'folder' ? '#eab308' : NODE_STYLES[node.kind].color }}
+          style={{ color: node.kind === 'folder' ? '#c4b5fd' : NODE_STYLES[node.kind].color }}
         >
           {ICONS[node.kind]}
         </span>
@@ -60,7 +60,7 @@ function Toggle({ label, checked, onChange }) {
       {label}
       <span
         onClick={() => onChange(!checked)}
-        className={`w-8 h-4 rounded-full relative transition-colors ${checked ? 'bg-teal-400' : 'bg-gray-700'}`}
+        className={`w-8 h-4 rounded-full relative transition-colors ${checked ? 'bg-violet-400' : 'bg-gray-700'}`}
       >
         <span
           className={`absolute top-0.5 w-3 h-3 rounded-full bg-gray-950 transition-all ${checked ? 'left-4.5' : 'left-0.5'}`}
@@ -101,7 +101,7 @@ export default function Sidebar({
             key={key}
             onClick={() => setTab(key)}
             className={`py-2.5 cursor-pointer transition-colors border-b-2 ${
-              tab === key ? 'text-teal-300 border-teal-400' : 'text-gray-500 border-transparent hover:text-gray-300'
+              tab === key ? 'text-violet-300 border-violet-400' : 'text-gray-500 border-transparent hover:text-gray-300'
             }`}
           >
             {label}
@@ -114,7 +114,7 @@ export default function Sidebar({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search nodes…"
-          className="w-full px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[12.5px] placeholder:text-gray-600 focus:outline-none focus:border-teal-400/60"
+          className="w-full px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[12.5px] placeholder:text-gray-600 focus:outline-none focus:border-violet-400/60"
         />
       </div>
 

@@ -161,21 +161,22 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--bg)] text-gray-200 overflow-hidden">
+    <div className="ci-frame">
+    <div className="ci-shell flex flex-col text-gray-200">
       {/* Top bar */}
-      <header className="h-12 shrink-0 flex items-center gap-4 px-4 border-b border-[var(--line)] bg-[var(--panel)]">
+      <header className="app-header h-12 shrink-0 flex items-center gap-4 px-4 border-b border-[var(--line)]">
         <button
           onClick={onHome}
           title="Back to home"
           className="flex items-center gap-2 text-[15px] font-bold text-gray-100 w-64 shrink-0 cursor-pointer hover:opacity-80"
         >
-          <span className="text-teal-400">&gt;_</span> CodeImpact
+          <span className="text-violet-400">&gt;_</span> CodeImpact
         </button>
         <form
           onSubmit={(e) => { e.preventDefault(); if (!loading) handleIngest(); }}
-          className="flex-1 flex items-center gap-2 max-w-xl px-2 py-1 bg-[var(--bg)] border border-[var(--line)] rounded focus-within:border-teal-400/60"
+          className="flex-1 flex items-center gap-2 max-w-xl px-2 py-1 bg-[var(--bg)] border border-[var(--line)] rounded focus-within:border-violet-400/60"
         >
-          <span className="text-teal-400 text-[12px]">$</span>
+          <span className="text-violet-400 text-[12px]">$</span>
           <input
             value={repoUrl}
             onChange={(e) => setRepoUrl(e.target.value)}
@@ -185,7 +186,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
           <button
             type="submit"
             disabled={loading}
-            className="px-3 py-0.5 text-teal-300 disabled:text-gray-500 text-[12px] font-semibold cursor-pointer whitespace-nowrap hover:text-teal-200"
+            className="px-3 py-0.5 text-violet-300 disabled:text-gray-500 text-[12px] font-semibold cursor-pointer whitespace-nowrap hover:text-violet-200"
           >
             {loading ? 'Analyzing…' : 'Re-analyze ↵'}
           </button>
@@ -200,7 +201,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
           {!chatOpen && (
             <button
               onClick={() => setChatOpen(true)}
-              className="px-2.5 py-1 rounded border border-[var(--line)] text-teal-300 hover:bg-white/5 cursor-pointer"
+              className="px-2.5 py-1 rounded border border-[var(--line)] text-violet-300 hover:bg-white/5 cursor-pointer"
             >
               Ask AI
             </button>
@@ -227,7 +228,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
           <div className="px-6 pt-5 pb-3 border-b border-[var(--line)] flex items-end gap-4">
             <div>
               <p className="text-[11px] text-gray-500">
-                <button onClick={onHome} className="hover:text-teal-300 cursor-pointer">home</button>
+                <button onClick={onHome} className="hover:text-violet-300 cursor-pointer">home</button>
                 {' / '}
                 <span className="text-gray-400">{repoName || '—'}</span>
               </p>
@@ -273,7 +274,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                     <button
                       onClick={() => setAutoRotate(!autoRotate)}
                       title="Toggle auto-rotate"
-                      className={`px-2.5 py-1.5 rounded border cursor-pointer bg-[var(--panel)] ${autoRotate ? 'border-teal-400/50 text-teal-300' : 'border-[var(--line)] text-gray-400 hover:text-gray-200'}`}
+                      className={`px-2.5 py-1.5 rounded border cursor-pointer bg-[var(--panel)] ${autoRotate ? 'border-violet-400/50 text-violet-300' : 'border-[var(--line)] text-gray-400 hover:text-gray-200'}`}
                     >
                       ⟳ Auto-rotate
                     </button>
@@ -283,7 +284,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                       <button
                         key={m}
                         onClick={() => setViewMode(m)}
-                        className={`px-3 py-1.5 uppercase cursor-pointer ${viewMode === m ? 'bg-teal-400 text-gray-950 font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
+                        className={`px-3 py-1.5 uppercase cursor-pointer ${viewMode === m ? 'bg-violet-400 text-gray-950 font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
                       >
                         {m}
                       </button>
@@ -291,8 +292,8 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                   </div>
                 </div>
                 {highlightIds.size > 0 && (
-                  <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border border-teal-400/40 bg-[var(--panel)] text-[11px] text-teal-200 shadow-lg">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-300 animate-pulse" />
+                  <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border border-violet-400/40 bg-[var(--panel)] text-[11px] text-violet-200 shadow-lg">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-300 animate-pulse" />
                     {highlightIds.size} retrieved node{highlightIds.size === 1 ? '' : 's'} highlighted
                     <button onClick={() => highlight([])} className="ml-1 text-gray-400 hover:text-gray-100 cursor-pointer">clear ✕</button>
                   </div>
@@ -308,12 +309,12 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                 {loading ? (
                   <div className="w-80 p-5 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[12px] space-y-2.5">
                     <div className="flex items-center gap-2 text-gray-200 font-semibold">
-                      <span className="w-3 h-3 rounded-full border-2 border-teal-400 border-t-transparent animate-spin" />
+                      <span className="w-3 h-3 rounded-full border-2 border-violet-400 border-t-transparent animate-spin" />
                       Analyzing {repoName}
                     </div>
                     {['Cloning repository', 'Parsing Python AST', 'Resolving imports & calls', 'Building dependency graph'].map((s, i) => (
                       <p key={s} className="text-gray-500 animate-pulse" style={{ animationDelay: `${i * 0.25}s` }}>
-                        <span className="text-teal-400">&gt;</span> {s}…
+                        <span className="text-violet-400">&gt;</span> {s}…
                       </p>
                     ))}
                   </div>
@@ -322,13 +323,13 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
                     <p className="text-red-400 font-semibold">Analysis failed</p>
                     <p className="mt-2 text-gray-400">{status.replace(/^Error: /, '')}</p>
                     <div className="mt-4 flex gap-2">
-                      <button onClick={() => handleIngest()} className="px-3 py-1.5 bg-teal-400 text-gray-950 font-semibold rounded cursor-pointer">Retry</button>
+                      <button onClick={() => handleIngest()} className="px-3 py-1.5 bg-violet-400 text-gray-950 font-semibold rounded cursor-pointer">Retry</button>
                       <button onClick={onHome} className="px-3 py-1.5 border border-[var(--line)] rounded text-gray-300 cursor-pointer">Back home</button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-gray-600 text-[13px]">
-                    <span className="text-3xl text-teal-400/40">◎</span>
+                    <span className="text-3xl text-violet-400/40">◎</span>
                     {graphData.nodes.length === 0 && status ? 'No Python definitions found in this repository.' : 'Enter a Git URL above to analyze.'}
                   </div>
                 )}
@@ -378,6 +379,7 @@ function Workspace({ initialUrl, onHome, ai, onAiChanged }) {
           />
         )}
       </div>
+    </div>
     </div>
   );
 }

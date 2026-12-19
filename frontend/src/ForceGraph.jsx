@@ -85,7 +85,7 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, h
     if (node.id === selectedId || isHit) {
       ctx.beginPath();
       ctx.arc(node.x, node.y, r + 3, 0, 2 * Math.PI);
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.25)';
+      ctx.fillStyle = 'rgba(196, 181, 253, 0.32)';
       ctx.fill();
     }
     ctx.beginPath();
@@ -110,7 +110,7 @@ export default function ForceGraph({ model, selectedId, onSelect, searchQuery, h
   const linkColor = (l) => {
     const s = idOf(l.source), t = idOf(l.target);
     const active = focusId && (s === focusId || t === focusId);
-    if (l.type === 'calls') return active ? 'rgba(45,212,191,0.9)' : 'rgba(45,212,191,0.18)';
+    if (l.type === 'calls') return active ? 'rgba(205,184,255,0.9)' : 'rgba(167,139,250,0.2)';
     return active ? 'rgba(229,231,235,0.6)' : 'rgba(148,163,184,0.14)';
   };
 

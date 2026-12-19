@@ -5,7 +5,7 @@ const SEV_STYLES = {
   CRITICAL: 'bg-red-500/15 text-red-300',
   HIGH: 'bg-orange-500/15 text-orange-300',
   MEDIUM: 'bg-yellow-500/15 text-yellow-200',
-  LOW: 'bg-teal-400/15 text-teal-300',
+  LOW: 'bg-violet-400/15 text-violet-300',
   INFO: 'bg-sky-400/15 text-sky-300',
 };
 
@@ -36,7 +36,7 @@ function Markdown({ text, knownIds, onFocusNode }) {
           const text = String(children ?? '');
           if (!className && knownIds?.has(text)) {
             return (
-              <button onClick={() => onFocusNode(text)} className="font-mono text-teal-300 underline decoration-dotted underline-offset-2 cursor-pointer hover:text-teal-200">
+              <button onClick={() => onFocusNode(text)} className="font-mono text-violet-300 underline decoration-dotted underline-offset-2 cursor-pointer hover:text-violet-200">
                 {text}
               </button>
             );
@@ -52,7 +52,7 @@ function Markdown({ text, knownIds, onFocusNode }) {
 
 const REASON_STYLE = (reason = '') =>
   reason === 'selected' || reason === 'target' || reason === 'changed'
-    ? 'border-teal-400/60 text-teal-200 bg-teal-400/10'
+    ? 'border-violet-400/60 text-violet-200 bg-violet-400/10'
     : reason.includes('graph')
       ? 'border-violet-400/40 text-violet-200 bg-violet-400/10'
       : 'border-[var(--line)] text-gray-400';
@@ -64,7 +64,7 @@ function SourceChips({ title, sources, onFocusNode, onHighlight }) {
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[10.5px] uppercase tracking-wider text-gray-500">{title} ({sources.length})</span>
         {onHighlight && (
-          <button onClick={() => onHighlight(sources.map((s) => s.id))} className="text-[10.5px] text-teal-300 hover:text-teal-200 cursor-pointer">
+          <button onClick={() => onHighlight(sources.map((s) => s.id))} className="text-[10.5px] text-violet-300 hover:text-violet-200 cursor-pointer">
             ◎ show in graph
           </button>
         )}
@@ -111,14 +111,14 @@ export default function ChatPanel({
   };
 
   const md = (text) => <Markdown text={text} knownIds={knownIds} onFocusNode={onFocusNode} />;
-  const proseCls = 'prose prose-invert prose-sm max-w-none text-[12.5px] prose-code:text-teal-300 prose-strong:text-gray-100 prose-headings:text-gray-100 prose-h2:text-[13px] prose-h2:uppercase prose-h2:tracking-wider prose-h2:text-teal-300';
+  const proseCls = 'prose prose-invert prose-sm max-w-none text-[12.5px] prose-code:text-violet-300 prose-strong:text-gray-100 prose-headings:text-gray-100 prose-h2:text-[13px] prose-h2:uppercase prose-h2:tracking-wider prose-h2:text-violet-300';
 
   return (
     <aside className="w-[400px] shrink-0 border-l border-[var(--line)] bg-[var(--panel)] flex flex-col min-h-0">
       <div className="h-12 px-4 flex items-center justify-between border-b border-[var(--line)]">
         <h2 className="text-[13px] font-semibold text-gray-100 truncate">
           Ask about {repoName ? repoName.split('/').pop() : 'the code'}
-          <span className="ml-2 text-[10px] font-normal px-1.5 py-0.5 rounded border border-teal-400/30 text-teal-300">Graph-RAG</span>
+          <span className="ml-2 text-[10px] font-normal px-1.5 py-0.5 rounded border border-violet-400/30 text-violet-300">Graph-RAG</span>
         </h2>
         <button onClick={onClose} className="text-gray-500 hover:text-gray-200 cursor-pointer">✕</button>
       </div>
@@ -129,7 +129,7 @@ export default function ChatPanel({
             key={key}
             onClick={() => setTab(key)}
             className={`py-2 cursor-pointer border-b-2 transition-colors ${
-              tab === key ? 'text-teal-300 border-teal-400' : 'text-gray-500 border-transparent hover:text-gray-300'
+              tab === key ? 'text-violet-300 border-violet-400' : 'text-gray-500 border-transparent hover:text-gray-300'
             }`}
           >
             {label}
@@ -156,7 +156,7 @@ export default function ChatPanel({
             {messages.map((m, i) =>
               m.role === 'user' ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[85%] bg-teal-400 text-gray-950 rounded-lg px-4 py-3 text-[12.5px] leading-relaxed">
+                  <div className="max-w-[85%] bg-violet-400 text-gray-950 rounded-lg px-4 py-3 text-[12.5px] leading-relaxed">
                     {m.content}
                     {m.node && <div className="mt-1 text-[10.5px] opacity-70">focus: {m.node}</div>}
                   </div>
@@ -169,7 +169,7 @@ export default function ChatPanel({
               ),
             )}
             {chatLoading && (
-              <div className="bg-[var(--bg)] border border-[var(--line)] rounded-lg px-4 py-3 text-[12.5px] text-teal-300 animate-pulse">
+              <div className="bg-[var(--bg)] border border-[var(--line)] rounded-lg px-4 py-3 text-[12.5px] text-violet-300 animate-pulse">
                 Retrieving from the graph and thinking…
               </div>
             )}
@@ -179,7 +179,7 @@ export default function ChatPanel({
         {tab === 'audit' && (
           <>
             {auditLoading && (
-              <div className="text-teal-300 text-[12px] space-y-1 animate-pulse">
+              <div className="text-violet-300 text-[12px] space-y-1 animate-pulse">
                 <p>&gt; Computing deterministic blast radius…</p>
                 <p>&gt; Packing caller source into the context window…</p>
                 <p>&gt; Sending context to {ai.model || 'the AI'}…</p>
@@ -203,7 +203,7 @@ export default function ChatPanel({
             )}
             {!auditLoading && !audit.report && !audit.error && (
               <div className="text-[12.5px] text-gray-500 leading-relaxed border border-dashed border-[var(--line)] rounded-lg p-4">
-                Select a function or class and press <span className="text-teal-300">Run Risk Audit</span> in
+                Select a function or class and press <span className="text-violet-300">Run Risk Audit</span> in
                 the inspector to see who breaks if it changes. The nearest callers' source is sent along.
               </div>
             )}
@@ -214,7 +214,7 @@ export default function ChatPanel({
           <>
             <div className="space-y-2">
               <p className="text-[12px] text-gray-500 leading-relaxed">
-                Paste a unified diff (<code className="text-teal-300">git diff</code>). Changed lines are mapped
+                Paste a unified diff (<code className="text-violet-300">git diff</code>). Changed lines are mapped
                 to definitions in the graph, and their callers are pulled in as context.
               </p>
               <textarea
@@ -223,21 +223,21 @@ export default function ChatPanel({
                 maxLength={12000}
                 spellCheck={false}
                 placeholder={EXAMPLE_DIFF}
-                className="w-full h-44 p-2.5 bg-[var(--bg)] border border-[var(--line)] rounded font-mono text-[11.5px] leading-relaxed placeholder:text-gray-700 focus:outline-none focus:border-teal-400/60 resize-y"
+                className="w-full h-44 p-2.5 bg-[var(--bg)] border border-[var(--line)] rounded font-mono text-[11.5px] leading-relaxed placeholder:text-gray-700 focus:outline-none focus:border-violet-400/60 resize-y"
               />
               <div className="flex items-center justify-between">
                 <span className="text-[10.5px] text-gray-600">{diff.length.toLocaleString()} / 12,000</span>
                 <button
                   onClick={() => onReview(diff)}
                   disabled={reviewLoading || diff.trim().length < 10 || !ai.online || !hasGraph}
-                  className="px-4 py-1.5 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[12px] cursor-pointer"
+                  className="px-4 py-1.5 bg-violet-400 hover:bg-violet-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[12px] cursor-pointer"
                 >
                   {reviewLoading ? 'Reviewing…' : 'Review diff'}
                 </button>
               </div>
             </div>
             {reviewLoading && (
-              <div className="text-teal-300 text-[12px] space-y-1 animate-pulse">
+              <div className="text-violet-300 text-[12px] space-y-1 animate-pulse">
                 <p>&gt; Mapping hunks to AST definitions…</p>
                 <p>&gt; Pulling callers from the graph + keyword matches…</p>
                 <p>&gt; Sending context to {ai.model || 'the AI'}…</p>
@@ -266,12 +266,12 @@ export default function ChatPanel({
             maxLength={1500}
             disabled={!ai.online}
             placeholder={!ai.online ? 'AI offline' : selectedNode ? `Ask about ${selectedNode.name}…` : 'Ask about the codebase…'}
-            className="flex-1 min-w-0 px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[12.5px] placeholder:text-gray-600 focus:outline-none focus:border-teal-400/60"
+            className="flex-1 min-w-0 px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[12.5px] placeholder:text-gray-600 focus:outline-none focus:border-violet-400/60"
           />
           <button
             onClick={send}
             disabled={chatLoading || !draft.trim() || !ai.online}
-            className="px-4 py-2 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[12.5px] cursor-pointer"
+            className="px-4 py-2 bg-violet-400 hover:bg-violet-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[12.5px] cursor-pointer"
           >
             Send
           </button>

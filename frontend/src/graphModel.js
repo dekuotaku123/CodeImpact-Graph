@@ -2,12 +2,12 @@
 // into a hierarchy (folders -> files -> classes -> functions) plus call edges.
 
 export const NODE_STYLES = {
-  root:     { color: '#2dd4bf', radius: 9,   label: 'Repository' },
-  folder:   { color: '#2dd4bf', radius: 7,   label: 'Folder' },
-  file:     { color: '#3b82f6', radius: 4.5, label: 'Python file' },
-  class:    { color: '#facc15', radius: 4,   label: 'Class' },
-  function: { color: '#60a5fa', radius: 3,   label: 'Function' },
-  method:   { color: '#a78bfa', radius: 2.6, label: 'Method' },
+  root:     { color: '#f3eeff', radius: 9,   label: 'Repository' },
+  folder:   { color: '#c4b5fd', radius: 7,   label: 'Folder' },
+  file:     { color: '#818cf8', radius: 4.5, label: 'Python file' },
+  class:    { color: '#fcd34d', radius: 4,   label: 'Class' },
+  function: { color: '#67e8f9', radius: 3,   label: 'Function' },
+  method:   { color: '#f0abfc', radius: 2.6, label: 'Method' },
   unknown:  { color: '#6b7280', radius: 2.2, label: 'Unresolved / external' },
 };
 

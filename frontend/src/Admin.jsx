@@ -30,10 +30,10 @@ function Login({ onToken, onHome }) {
   };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-[var(--bg)] graph-bg text-gray-200">
+    <div className="ci-frame"><div className="ci-shell flex items-center justify-center graph-bg text-gray-200">
       <form onSubmit={submit} className="w-80 p-6 bg-[var(--panel)] border border-[var(--line)] rounded-lg space-y-4">
         <button type="button" onClick={onHome} className="text-[15px] font-bold text-gray-100 cursor-pointer">
-          <span className="text-teal-400">&gt;_</span> CodeImpact <span className="text-gray-500 font-normal">admin</span>
+          <span className="text-violet-400">&gt;_</span> CodeImpact <span className="text-gray-500 font-normal">admin</span>
         </button>
         <input
           type="password"
@@ -42,18 +42,18 @@ function Login({ onToken, onHome }) {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Admin password"
           autoComplete="current-password"
-          className="w-full px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[13px] focus:outline-none focus:border-teal-400/60"
+          className="w-full px-3 py-2 bg-[var(--bg)] border border-[var(--line)] rounded text-[13px] focus:outline-none focus:border-violet-400/60"
         />
         {error && <p className="text-[12px] text-red-400">{error}</p>}
         <button
           disabled={busy || !password}
-          className="w-full py-2 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[13px] cursor-pointer"
+          className="w-full py-2 bg-violet-400 hover:bg-violet-300 disabled:bg-gray-700 disabled:text-gray-500 text-gray-950 font-semibold rounded text-[13px] cursor-pointer"
         >
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
         <p className="text-[11px] text-gray-600">5 attempts per 15 minutes.</p>
       </form>
-    </div>
+    </div></div>
   );
 }
 
@@ -69,7 +69,7 @@ function NumberField({ label, value, onCommit, suffix }) {
           value={v}
           onChange={(e) => setV(e.target.value)}
           onBlur={() => Number(v) !== value && onCommit(Number(v))}
-          className="w-20 px-2 py-1 bg-[var(--bg)] border border-[var(--line)] rounded text-right text-gray-200 focus:outline-none focus:border-teal-400/60"
+          className="w-20 px-2 py-1 bg-[var(--bg)] border border-[var(--line)] rounded text-right text-gray-200 focus:outline-none focus:border-violet-400/60"
         />
         {suffix}
       </span>
@@ -127,10 +127,10 @@ export default function Admin({ onHome, onAiChanged }) {
   const live = state && state.enabled && agent?.online && state.model;
 
   return (
-    <div className="h-screen overflow-y-auto bg-[var(--bg)] text-gray-200">
-      <nav className="h-12 flex items-center gap-4 px-6 border-b border-[var(--line)] bg-[var(--panel)]">
+    <div className="ci-frame"><div className="ci-shell overflow-y-auto text-gray-200">
+      <nav className="app-header h-12 flex items-center gap-4 px-6 border-b border-[var(--line)]">
         <button onClick={onHome} className="text-[15px] font-bold text-gray-100 cursor-pointer">
-          <span className="text-teal-400">&gt;_</span> CodeImpact <span className="text-gray-500 font-normal">admin</span>
+          <span className="text-violet-400">&gt;_</span> CodeImpact <span className="text-gray-500 font-normal">admin</span>
         </button>
         <button onClick={signOut} className="ml-auto text-[12px] text-gray-400 hover:text-gray-200 cursor-pointer">Sign out</button>
       </nav>
@@ -142,7 +142,7 @@ export default function Admin({ onHome, onAiChanged }) {
         ) : (
           <>
             {/* Master switch */}
-            <section className={`p-6 rounded-lg border ${state.enabled ? 'border-teal-400/40 bg-teal-400/5' : 'border-[var(--line)] bg-[var(--panel)]'}`}>
+            <section className={`p-6 rounded-lg border ${state.enabled ? 'border-violet-400/40 bg-violet-400/5' : 'border-[var(--line)] bg-[var(--panel)]'}`}>
               <div className="flex items-center gap-6">
                 <div className="flex-1">
                   <h1 className="text-lg font-bold text-gray-100">Allow AI requests to my PC</h1>
@@ -155,12 +155,12 @@ export default function Admin({ onHome, onAiChanged }) {
                   onClick={() => save({ enabled: !state.enabled })}
                   disabled={saving}
                   aria-pressed={state.enabled}
-                  className={`relative w-20 h-10 rounded-full transition-colors cursor-pointer shrink-0 ${state.enabled ? 'bg-teal-400' : 'bg-gray-700'}`}
+                  className={`relative w-20 h-10 rounded-full transition-colors cursor-pointer shrink-0 ${state.enabled ? 'bg-violet-400' : 'bg-gray-700'}`}
                 >
                   <span className={`absolute top-1 w-8 h-8 rounded-full bg-gray-950 transition-all ${state.enabled ? 'left-11' : 'left-1'}`} />
                 </button>
               </div>
-              <p className={`mt-4 text-[12px] ${live ? 'text-teal-300' : 'text-gray-500'}`}>
+              <p className={`mt-4 text-[12px] ${live ? 'text-violet-300' : 'text-gray-500'}`}>
                 {live
                   ? `● Live: visitors can use ${state.model}.`
                   : state.enabled
@@ -175,7 +175,7 @@ export default function Admin({ onHome, onAiChanged }) {
                 <h2 className="text-[13px] font-semibold text-gray-100">PC agent</h2>
                 <div className="mt-3 space-y-1.5 text-[12.5px]">
                   <p className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${agent.online ? 'bg-teal-400' : 'bg-red-400'}`} />
+                    <span className={`w-2 h-2 rounded-full ${agent.online ? 'bg-violet-400' : 'bg-red-400'}`} />
                     {agent.online ? 'Connected' : 'Not connected'}
                   </p>
                   <p className="text-gray-500">Connected: {ago(agent.connected_at)} · last seen {ago(agent.last_seen)}</p>
@@ -216,7 +216,7 @@ python agent.py --server ${window.location.origin.replace(/^http/, 'ws')}`}
                   <span className="pb-1 text-[12px] text-gray-500">/ {state.daily_cap} AI jobs</span>
                 </div>
                 <div className="mt-2 h-1.5 rounded bg-gray-800 overflow-hidden">
-                  <div className="h-full bg-teal-400" style={{ width: `${Math.min(100, (state.jobs_today / Math.max(1, state.daily_cap)) * 100)}%` }} />
+                  <div className="h-full bg-violet-400" style={{ width: `${Math.min(100, (state.jobs_today / Math.max(1, state.daily_cap)) * 100)}%` }} />
                 </div>
                 <p className="mt-3 text-[12px] text-gray-500">{state.pending} running now · {state.graphs_cached} graphs cached</p>
               </section>
@@ -254,7 +254,7 @@ python agent.py --server ${window.location.origin.replace(/^http/, 'ws')}`}
                         <td className="py-1.5">{ago(j.ts)}</td>
                         <td>{j.kind}</td>
                         <td className="text-gray-500">#{j.who}</td>
-                        <td className={j.status === 'ok' ? 'text-teal-300' : j.status === 'running' ? 'text-amber-300' : 'text-red-400'}>{j.status}</td>
+                        <td className={j.status === 'ok' ? 'text-violet-300' : j.status === 'running' ? 'text-amber-300' : 'text-red-400'}>{j.status}</td>
                         <td className="text-right text-gray-500">{j.ms != null ? `${(j.ms / 1000).toFixed(1)}s` : '…'}</td>
                       </tr>
                     ))}
@@ -265,6 +265,6 @@ python agent.py --server ${window.location.origin.replace(/^http/, 'ws')}`}
           </>
         )}
       </main>
-    </div>
+    </div></div>
   );
 }

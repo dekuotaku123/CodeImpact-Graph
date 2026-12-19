@@ -83,7 +83,7 @@ export default function ForceGraph3DView({ model, selectedId, onSelect, searchQu
       label.visible = ALWAYS_LABELLED.has(n.kind) || Boolean(focused);
       label.material.opacity = isDimmed(n) ? 0.15 : 1;
       label.material.transparent = true;
-      label.color = n.id === selectedId || isHit(n) ? '#5eead4' : '#e5e7eb';
+      label.color = n.id === selectedId || isHit(n) ? '#ddd6fe' : '#e5e7eb';
     }
   }, [data, neighbours, isHit, isDimmed, selectedId]);
 
@@ -153,7 +153,7 @@ export default function ForceGraph3DView({ model, selectedId, onSelect, searchQu
         nodeThreeObjectExtend
         linkColor={(l) => {
           const active = focusId && (idOf(l.source) === focusId || idOf(l.target) === focusId);
-          if (l.type === 'calls') return active ? 'rgba(45,212,191,0.95)' : 'rgba(45,212,191,0.25)';
+          if (l.type === 'calls') return active ? 'rgba(205,184,255,0.95)' : 'rgba(167,139,250,0.28)';
           return active ? 'rgba(229,231,235,0.7)' : 'rgba(148,163,184,0.18)';
         }}
         linkWidth={(l) => (focusId && (idOf(l.source) === focusId || idOf(l.target) === focusId) ? 0.8 : 0)}
@@ -161,7 +161,7 @@ export default function ForceGraph3DView({ model, selectedId, onSelect, searchQu
         linkDirectionalArrowRelPos={0.95}
         linkDirectionalParticles={(l) => (l.type === 'calls' && focusId && (idOf(l.source) === focusId || idOf(l.target) === focusId) ? 2 : 0)}
         linkDirectionalParticleWidth={1.4}
-        linkDirectionalParticleColor={() => '#5eead4'}
+        linkDirectionalParticleColor={() => '#ddd6fe'}
         onNodeClick={(n) => onSelect(n.id)}
         onNodeHover={(n) => {
           setHoverId(n ? n.id : null);

@@ -25,7 +25,7 @@ export default function CodeViewer({ node, onClose, onAudit, auditLoading, aiOnl
               onClick={onAudit}
               disabled={auditLoading || !aiOnline}
               title={aiOnline ? '' : 'AI is offline right now'}
-              className="px-3 py-1 bg-teal-400 hover:bg-teal-300 disabled:bg-gray-700 disabled:text-gray-400 text-gray-950 font-semibold rounded cursor-pointer"
+              className="px-3 py-1 bg-violet-400 hover:bg-violet-300 disabled:bg-gray-700 disabled:text-gray-400 text-gray-950 font-semibold rounded cursor-pointer"
             >
               {auditLoading ? 'Auditing…' : 'Run Risk Audit'}
             </button>
